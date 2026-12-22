@@ -1,90 +1,28 @@
-<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Caisse Cyber</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#172554">
-<style>
-:root{--f:#f3f5fa;--c:#fff;--t:#172033;--a:#172554;--j:#f59e0b;--r:#c62828;--muted:#667085;--glow:#e6ebff;--soft:#eef2ff;--soft-text:#273b73;--active:#273b73;color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--f:#101522;--c:#1b2435;--t:#eef2ff;--a:#273b73;--j:#fbbf24;--r:#ff8a80;--muted:#b4bfd4;--glow:#1b2540;--soft:#27334b;--soft-text:#dbe5ff;--active:#dbe5ff;color-scheme:dark}}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,var(--glow) 0,var(--f) 48%);color:var(--t);font:16px/1.5 system-ui,sans-serif;padding-bottom:88px;animation:appear .35s ease-out}
-header{background:linear-gradient(115deg,var(--a),#334c91);color:#fff;padding:16px max(16px,calc((100% - 620px)/2));display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid var(--j);box-shadow:0 6px 20px #17255426}
-main{padding:20px 16px;max-width:620px;margin:auto;min-height:75vh}h2{font-size:1.12rem;line-height:1.3;margin:20px 0 10px}
-.l{background:var(--c);padding:13px 14px;margin:9px 0;border:1px solid #8190b01c;border-radius:14px;display:flex;justify-content:space-between;gap:10px;align-items:center;box-shadow:0 5px 16px #1725540d;animation:cardIn .3s ease-out both}
-.l>div:first-child{min-width:0;overflow-wrap:anywhere}.l>div:last-child{display:flex;align-items:center;gap:6px;flex-shrink:0}
-input,select,button{font:inherit;padding:11px 13px;border-radius:11px;border:1px solid #8a96ad66;background:var(--c);color:var(--t)}
-input,select,.g{width:100%;margin:5px 0}input:focus,select:focus{outline:3px solid #6366f14d;border-color:#6366f1}
-button{cursor:pointer;transition:transform .16s ease,box-shadow .16s ease,filter .16s ease}
-button:hover{transform:translateY(-1px);box-shadow:0 4px 12px #1725541a}button:active{transform:scale(.97)}
-button.g{background:linear-gradient(110deg,#fbbf24,var(--j));color:#342000;border:0;font-weight:750;box-shadow:0 5px 14px #f59e0b35}
-nav{position:fixed;z-index:5;bottom:0;left:0;right:0;display:flex;overflow-x:auto;background:var(--c);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -6px 22px #1725541a}
-nav button{flex:1;min-width:64px;border:0;border-radius:0;font-size:.85rem;color:var(--muted);padding:12px 6px}
-nav .on{border-top:4px solid var(--j);color:var(--active);font-weight:700}.r{color:var(--r)}small{color:var(--muted);display:block;font-size:.84rem;margin-top:3px}
-.presets{display:flex;gap:7px;margin:7px 0}.presets button{flex:1;padding:9px 6px;font-size:.82rem;background:var(--soft);border-color:#dbe2fa;color:var(--soft-text)}
-.catalog{display:grid;grid-template-columns:1fr 1fr;gap:8px}.catalog input,.catalog select{margin:5px 0}
-.note{margin:4px 0 10px}
-@keyframes appear{from{opacity:0}to{opacity:1}}@keyframes cardIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
-</style><header><b>Caisse Cyber</b><span id="who"></span></header><main id="m"></main><nav id="n"></nav>
-<script>
-const $=i=>document.getElementById(i),V=i=>$(i).value.trim();
-let D={cfg:null,items:[],ops:[]},role=null,tab='Vendre',cart={},edit=null,mod=null,itemSearch='',itemCategory='Tous',messageDraft='';
-const old=()=>D.ops.find(o=>o.id==mod),px=k=>old()?.lines.find(l=>l.id==k)?.prix??D.items.find(i=>i.id==k).prix;
-try{D=JSON.parse(localStorage.cyber)||D}catch(e){}
-const save=()=>{try{localStorage.cyber=JSON.stringify(D)}catch(e){alert('ERREUR : donnée non enregistrée. Libérez de la mémoire.')}};
-const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const h=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const F=n=>n.toLocaleString('fr-FR')+' F';
-const day=d=>new Date(d).toLocaleDateString('fr-CA');
-const ops=()=>D.ops.filter(o=>!o.del),items=()=>D.items.filter(i=>!i.del);
-const sold=k=>ops().reduce((s,o)=>s+(o.lines||[]).filter(l=>l.id==k).reduce((a,l)=>a+l.q,0),0);
-const due=c=>c.total-ops().filter(o=>o.cid==c.id).reduce((s,o)=>s+o.total,0);
-const row=(a,b)=>`<div class="l"><div>${a}</div><div>${b||''}</div></div>`;
-const btn=(l,f,c='')=>`<button class="${c}" onclick="${f}">${l}</button>`;
-const inp=(i,p,v='',t='text')=>`<input id="${i}" type="${t}" placeholder="${p}" aria-label="${p}" value="${h(v)}">`;
-const sel=(i,a)=>`<select id="${i}">${a.map(x=>`<option>${x}</option>`).join('')}</select>`;
-function filterItems(){document.querySelectorAll('.sale-item').forEach(el=>{el.hidden=(itemCategory!='Tous'&&el.dataset.category!=itemCategory)||!el.dataset.search.includes(itemSearch)})}
-const modes=['Espèces','Orange Money','Moov Money','Wave'];
-const file=`<h2>Transfert et sauvegarde</h2>${btn('Exporter mes données','exporter()','g')}<label>Importer un fichier reçu<input type="file" accept=".json" onchange="importer(this.files[0])"></label>`;
-function add(o){D.ops.push({id:id(),date:Date.now(),u:Date.now(),who:role,...o});save()}
-function setup(){const p=V('p'),e=V('e');if(p.length<4||e.length<4||p==e)return alert('Deux codes différents, 4 chiffres minimum.');D.cfg={p,e,u:Date.now()};save();draw()}
-function login(){const c=V('c');role=c==D.cfg.p?'Patron':c==D.cfg.e?'Employé':null;if(!role)return alert('Code incorrect');tab='Vendre';draw()}
-function qty(k,d){const i=D.items.find(x=>x.id==k),q=(cart[k]||0)+d;if(i.type=='Produit'&&q>i.stock-sold(k)+(old()?.lines.find(l=>l.id==k)?.q||0))return alert('Stock insuffisant');if(q>0)cart[k]=q;else delete cart[k];draw()}
-function vendre(){const lines=Object.entries(cart).map(([k,q])=>{const i=D.items.find(x=>x.id==k);return{id:k,n:i.n,q,prix:px(k)}});
-if(!lines.length)return alert('Ajoutez un article.');const mode=V('mode'),o={t:'vente',lines,total:lines.reduce((s,l)=>s+l.q*l.prix,0),mode,ref:V('ref'),message:V('message')};
-if(mode=='Crédit'){Object.assign(o,{client:V('cl'),tel:V('tel'),ech:V('ech')});if(!o.client||!o.tel||!o.ech)return alert('Nom, numéro et date de remboursement obligatoires.')}
-if(mod&&role=='Patron'){const v=old(),paid=v.total-due(v);if(paid>0&&(mode!='Crédit'||o.total<paid))return alert('Des remboursements existent : annulez-les d’abord.');Object.assign(v,o,{u:Date.now()});mod=null;save()}else add(o);cart={};messageDraft='';draw();alert('Enregistré : '+F(o.total))}
-function modifier(k){if(role!='Patron')return;mod=k;const v=old();cart=Object.fromEntries(v.lines.map(l=>[l.id,l.q]));messageDraft=v.message||'';tab='Vendre';draw();
-$('mode').value=v.mode;$('ref').value=v.ref||'';$('cl').value=v.client||'';$('tel').value=v.tel||'';$('ech').value=v.ech||'';$('cr').hidden=v.mode!='Crédit'}
-function codes(){if(role!='Patron')return;const p=V('np'),e=V('ne');if(p.length<4||e.length<4||p==e)return alert('Deux codes différents, 4 chiffres minimum.');D.cfg={p,e,u:Date.now()};save();draw();alert('Codes changés')}
-function rembourser(k){const c=D.ops.find(o=>o.id==k),m=Number(V('m'+k));if(!(m>0&&m<=due(c)))return alert('Montant invalide');add({t:'remb',cid:k,client:c.client,total:m,mode:V('s'+k)});draw()}
-function article(){const n=V('an'),prix=Number(V('ap')),type=V('at');if(!n||!(prix>0))return alert('Nom et prix obligatoires.');
-let i=D.items.find(x=>x.id==edit);if(!i){i={id:id()};D.items.push(i)}
-Object.assign(i,{n,prix,type,cat:V('ac')||'Autres',unite:V('au'),stock:(Number(V('as'))||0)+sold(i.id),u:Date.now()});edit=null;save();draw()}
-function presetPrint(k){const p={print:['Impression A4','page A4'],copy:['Photocopie A4','page A4'],id:['Photo identité — papier glacé (4 photos/feuille)','feuille A4 glacée (4 photos)']}[k];$('at').value='Service';$('an').value=p[0];$('au').value=p[1];$('ap').focus()}
-function supprimer(a,k){const x=D[a].find(o=>o.id==k);if(!x.del&&!confirm('Confirmer ?'))return;x.del=!x.del;x.u=Date.now();save();draw()}
-function depense(){const m=Number(V('dm'));if(!V('dn')||!(m>0))return alert('Motif et montant obligatoires.');add({t:'depense',n:V('dn'),total:m,mode:V('ds')});draw()}
-function exporter(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='cyber-'+day(Date.now())+'-'+(role||'')+'.json';a.click()}
-async function importer(f){try{const x=JSON.parse(await f.text());if(!Array.isArray(x.ops)||!Array.isArray(x.items))throw 0;
-for(const a of['items','ops'])for(const n of x[a]){const i=D[a].findIndex(o=>o.id==n.id);if(i<0)D[a].push(n);else if(n.u>D[a][i].u)D[a][i]=n}
-if(x.cfg&&(!D.cfg||x.cfg.u>D.cfg.u))D.cfg=x.cfg;save();draw();alert('Données fusionnées')}catch(e){alert('Fichier non valide')}}
-function draw(){const m=$('m');$('n').innerHTML='';$('who').innerHTML=role?btn(role+' : quitter','role=null;cart={};mod=null;draw()'):'';
-if(!D.cfg)return m.innerHTML=`<h2>Première ouverture (téléphone du patron)</h2>${inp('p','Code patron','','password')}${inp('e','Code employé','','password')}${btn('Créer les comptes','setup()','g')}${file}`;
-if(!role)return m.innerHTML=`<h2>Entrez votre code</h2>${inp('c','Code','','password')}${btn('Se connecter','login()','g')}`;
-const P=role=='Patron';$('n').innerHTML=['Vendre','Stock','Crédits','Caisse',...(P?['Gérer']:[])].map(t=>btn(t,`if(mod){mod=null;cart={}}tab='${t}';draw()`,t==tab?'on':'')).join('');
-let s=`<h2>${tab}</h2>`;
-if(tab=='Vendre'){if(mod)s+='<p>Modification d’une vente. Changez d’onglet pour abandonner.</p>';
-const categories=[...new Set(items().map(i=>i.cat||'Autres'))].sort((a,b)=>a.localeCompare(b,'fr'));if(!categories.includes(itemCategory))itemCategory='Tous';
-if(items().length){s+=`<div class="catalog">${inp('itemSearch','Rechercher un article') }<select id="itemCategory" aria-label="Filtrer par catégorie"><option value="Tous">Toutes les catégories</option>${categories.map(c=>`<option value="${h(c)}">${h(c)}</option>`).join('')}</select></div>`}
-s+=D.items.filter(i=>!i.del||cart[i.id]).map(i=>{const cat=i.cat||'Autres';return `<div class="l sale-item" data-category="${h(cat)}" data-search="${h((i.n+' '+cat).toLocaleLowerCase())}"><div>${h(i.n)}<small>${h(cat)} · ${F(px(i.id))} / ${h(i.unite||'unité')}</small></div><div>${(cart[i.id]?btn('−',"qty('"+i.id+"',-1)")+' '+cart[i.id]+' ':'')+btn('+',"qty('"+i.id+"',1)")}</div></div>`}).join('')||'<p>Aucun article. Le patron les crée dans « Gérer ».</p>';
-s+=`<h2>Total : ${F(Object.entries(cart).reduce((a,[k,q])=>a+q*px(k),0))}</h2>${sel('mode',[...modes,'Crédit'])}${inp('ref','Référence mobile money (facultatif)')}<label>Message à joindre à la vente (facultatif)${inp('message','Ex. Merci pour votre achat',messageDraft)}</label><div id="cr" hidden>${inp('cl','Nom du client')}${inp('tel','Téléphone','','tel')}<label>À rembourser le${inp('ech','Date','','date')}</label></div>${btn('Enregistrer le paiement','vendre()','g')}`}
-if(tab=='Stock')s+=items().map(i=>{const r=i.stock-sold(i.id);return row(`${h(i.n)}<small>${h(i.cat||'Autres')} · ${F(i.prix)} / ${h(i.unite||'unité')}</small>`,i.type=='Produit'?`<b class="${r<=5?'r':''}">${r} en stock</b>`:'Service')}).join('');
-if(tab=='Crédits')s+=ops().filter(o=>o.mode=='Crédit'&&due(o)>0).map(c=>`<div class="l" style="display:block"><b>${h(c.client)}</b> ${h(c.tel)}<small class="${c.ech<day(Date.now())?'r':''}">Reste ${F(due(c))}, échéance ${h(c.ech)}, accordé par ${h(c.who)}<br>${c.lines.map(l=>l.q+' × '+h(l.n)).join(', ')}</small>${inp('m'+c.id,'Montant remboursé','','number')}${sel('s'+c.id,modes)}${btn('Enregistrer le remboursement',`rembourser('${c.id}')`,'g')}</div>`).join('')||'<p>Aucun crédit en cours.</p>';
-if(tab=='Caisse'){const j=ops().filter(o=>day(o.date)==day(Date.now()));const tot=(a,x)=>a.filter(o=>o.mode==x).reduce((s,o)=>s+(o.t=='depense'?-o.total:o.total),0);
-s+=[...modes,'Crédit'].map(x=>row(x=='Crédit'?'Crédits accordés (non encaissés)':x,F(tot(j,x)))).join('');
-if(P){const mo=ops().filter(o=>day(o.date).slice(0,7)==day(Date.now()).slice(0,7));s+=row('Encaissé ce mois, dépenses déduites',F(modes.reduce((a,x)=>a+tot(mo,x),0)))}
-s+='<h2>Historique</h2>'+D.ops.filter(o=>P||day(o.date)==day(Date.now())).sort((a,b)=>b.date-a.date).slice(0,100).map(o=>row(`${o.del?'<s>':''}${o.t=='vente'?o.lines.map(l=>l.q+' × '+h(l.n)).join(', '):o.t=='remb'?'Remboursement '+h(o.client):'Dépense : '+h(o.n)}${o.del?'</s>':''}<small>${new Date(o.date).toLocaleString('fr-FR')}, ${h(o.mode)} ${h(o.ref)}, ${h(o.who)}</small>${o.message?`<small>Message : ${h(o.message)}</small>`:''}`,F(o.total)+(P&&o.t=='vente'&&!o.del?' '+btn('Modifier',`modifier('${o.id}')`):'')+(P?' '+btn(o.del?'Rétablir':'Annuler',`supprimer('ops','${o.id}')`):''))).join('')}
-if(tab=='Gérer'&&P){const i=D.items.find(x=>x.id==edit)||{};s+=`${inp('an','Nom du service ou produit',i.n)}${sel('at',i.type=='Produit'?['Produit','Service']:['Service','Produit'])}${inp('ac','Catégorie',i.cat||'Autres')}${inp('ap','Prix de vente (F)',i.prix,'number')}${inp('au','Unité (page, heure, bouteille)',i.unite)}<div class="presets">${btn('Impression A4',"presetPrint('print')")}${btn('Photocopie A4',"presetPrint('copy')")}${btn('Photos ID glacé',"presetPrint('id')")}</div><small class="note">Chaque impression ou photocopie compte par page A4. Une feuille A4 glacée permet jusqu’à 4 photos d’identité. Le prix saisi est celui de l’unité.</small>${inp('as','Stock actuel (produits)',edit?i.stock-sold(edit):'','number')}${btn(edit?'Enregistrer les changements':'Ajouter','article()','g')}`;
-s+=items().map(x=>row(`${h(x.n)}<small>${h(x.type||'Service')} · ${h(x.cat||'Autres')} · ${h(x.unite||'unité')} · ${F(x.prix)}</small>`,btn('Modifier',`edit='${x.id}';draw()`)+' '+btn('Supprimer',`supprimer('items','${x.id}')`))).join('');
-s+=`<h2>Changer les codes</h2>${inp('np','Nouveau code patron','','password')}${inp('ne','Nouveau code employé','','password')}${btn('Changer les codes','codes()','g')}<h2>Dépense</h2>${inp('dn','Motif')}${inp('dm','Montant (F)','','number')}${sel('ds',modes)}${btn('Enregistrer la dépense','depense()','g')}`}
-if(tab=='Caisse')s+=file;
-m.innerHTML=s;if($('mode'))$('mode').onchange=e=>$('cr').hidden=e.target.value!='Crédit';if($('message'))$('message').oninput=e=>{messageDraft=e.target.value};
-if($('itemSearch')){$('itemSearch').value=itemSearch;$('itemSearch').oninput=e=>{itemSearch=e.target.value.toLocaleLowerCase();filterItems()};$('itemCategory').value=itemCategory;$('itemCategory').onchange=e=>{itemCategory=e.target.value;filterItems()};filterItems()}}
-draw();if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');navigator.storage?.persist?.();
-</script></html>
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <title>Caisse Cyber — Gestion Pro</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+    <span>Caisse Cyber</span>
+    <span class="brand-badge">PRO</span>
+    <span id="syncStatus" class="sync-pill" onclick="syncCloud(false)" title="Cliquer pour synchroniser"><span class="sync-dot off"></span>Local</span>
+  </div>
+  <div id="who"></div>
+</header>
+
+<main id="m"></main>
+<nav id="n"></nav>
+
+<script src="app.js"></script>
+</body>
+</html>
